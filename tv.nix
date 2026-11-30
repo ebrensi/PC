@@ -607,7 +607,7 @@ in {
     libdrm # modetest
     pulseaudio # pactl, for checking sinks over ssh
     powertop
-    nvtopPackages.panthor
+    nvtop
     dev-scripts.tmx
     tv-speedtest
   ];

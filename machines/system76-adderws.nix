@@ -90,7 +90,7 @@
     vulkan-tools # vulkaninfo
     intel-gpu-tools # intel_gpu_top
     nvitop
-    nvtopPackages.full
+    nvtop
     zenith-nvidia
   ];
 }
