@@ -14,6 +14,7 @@ in {
   "AngelProtection-efrem.age".publicKeys = all-machines ++ [user-efrem];
   "home-nix-cache.age".publicKeys = [home-server] ++ all-users;
   "wakatime.age".publicKeys = all-machines ++ [user-efrem];
+  "wakatime-restAPI.age".publicKeys = all-machines ++ [user-efrem];
   "aws-credentials.age".publicKeys = all-machines ++ [user-efrem];
   "guardian-credentials.age".publicKeys = all-machines ++ [user-efrem];
   "wg-ws-adder.age".publicKeys = [home-server] ++ [user-efrem];

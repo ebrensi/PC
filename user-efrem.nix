@@ -217,6 +217,13 @@ in {
       owner = user;
       mode = "0400";
     };
+    # WakaTime REST API URL with embedded key, used for hours-worked reports.
+    # Decrypted to /run/agenix/wakatime-restAPI.
+    wakatime-restAPI = {
+      file = ./secrets/wakatime-restAPI.age;
+      owner = user;
+      mode = "0400";
+    };
   };
 
   environment = {
