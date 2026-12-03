@@ -176,16 +176,16 @@
 
     # Development Shells
     # Make deployment/etc scripts available with `nix develop`
-    devShells.x86_64-linux = let
-      pkgs = import nixpkgs {system = "x86_64-linux";};
+    devShells = nixpkgs.lib.genAttrs ["x86_64-linux" "aarch64-linux"] (system: let
+      pkgs = import nixpkgs {inherit system;};
       dev-scripts-list = builtins.attrValues (import ./dev-scripts.nix {inherit pkgs;});
     in {
       default = pkgs.mkShell {
-        buildInputs = [self.inputs.agenix.packages.x86_64-linux.agenix] ++ dev-scripts-list;
+        buildInputs = [self.inputs.agenix.packages.${system}.agenix] ++ dev-scripts-list;
         NIX_CONFIG = ''
           warn-dirty = false  # We don't need to see this warning on every build
         '';
       };
-    };
+    });
   };
 }
