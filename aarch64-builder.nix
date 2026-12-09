@@ -27,6 +27,7 @@
     home = "/var/lib/nix-builder";
     createHome = true;
     openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINXFGk5SnYLScFm7rmFUhx36jaYX0sol85ajQczJvMj+ BarefootEfrem@gmail.com"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFMlODk3W6OUoCdDCSPOPasBO/ldWEPKQaUC9wTedSX0 guardian@AP1"
     ];
   };
