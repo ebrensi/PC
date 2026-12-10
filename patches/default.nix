@@ -30,7 +30,7 @@
   # In server mode the crash kills the server process, which takes *every*
   # foot window down at once. Patch adds the missing NULL guards.
   foot = {
-    checked = "2026-11-08";
+    checked = "2026-12-10";
     dropWhen = "upstream-fixed";
     upstream = "https://codeberg.org/dnkl/foot/src/branch/master/input.c (NULL check on seat->kbd_focus in keyboard_key)";
     override = _: old: {
