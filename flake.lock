@@ -26,11 +26,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1796914900,
-        "narHash": "sha256-1NsxoKY/abDniet5MRzL51H+KTSpkNER5DDTTWG3E1A=",
+        "lastModified": 1796940506,
+        "narHash": "sha256-wMSCtD0ba76gH9vqcjwuYCy5CwHO7yvjFlWQgT1Hv50=",
         "owner": "sadjow",
         "repo": "claude-code-nix",
-        "rev": "687d4d5172ad7c6689e078ce8de38a121dfbfd21",
+        "rev": "fafb8840b61ba65cd1baccd19e004b1265929652",
         "type": "github"
       },
       "original": {
@@ -141,11 +141,11 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1796541329,
-        "narHash": "sha256-JrxHJS0a3/yfWFvNxtZHtzHxy4xkAbDoJtRHNwe8sEE=",
-        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "lastModified": 1796840808,
+        "narHash": "sha256-/BtPGTioJrhfoKmAmXocXl74Wx/yhWGm0HCiJ/Fvmmk=",
+        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1137158.f13cc2263db2/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1139489.a349d4b3ce42/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",

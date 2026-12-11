@@ -224,15 +224,15 @@ in {
       "L+ ${HOME}/.config/alacritty/alacritty.toml 644 ${user} users - ${alacrittyConfig}"
     ];
 
-    # The generated ensure-printers script uses lpadmin with model=everywhere, which
-    # must contact the printer to query its capabilities. If the printer is off or
-    # suspended, lpadmin exits 1 and the service fails, causing nixos-rebuild switch
-    # to exit non-zero. Worse, a failed lpadmin leaves no usable queue behind, and at
-    # boot the printers are always unreachable because wifi isn't up yet. Override the
-    # script to leave existing queues alone, skip printers that aren't reachable, and
-    # treat failures as warnings so the switch always succeeds; a timer retries until
-    # the printer is online.
-    services.ensure-printers.script = lib.mkForce ''
+    # Network printers are added by this retrying service rather than by
+    # hardware.printers.ensurePrinters: nixpkgs now runs ensurePrinters as
+    # cups.service's postStart under `set -e`, and lpadmin with model=everywhere
+    # must contact the printer, so an unreachable printer (off, suspended, away
+    # from the office, or wifi not up yet at boot) stops CUPS itself from
+    # starting. This script leaves existing queues alone, skips printers it
+    # can't reach, and treats failures as warnings; a timer retries until the
+    # printer is online.
+    services.ensure-printers.script = ''
       configure_printer() {
         local name="$1" uri="$2" model="$3" desc="$4" loc="$5"
         if ${pkgs.cups}/bin/lpstat -v "$name" 2>/dev/null | ${pkgs.gnugrep}/bin/grep -qF "$uri"; then
@@ -253,12 +253,13 @@ in {
         "Canon MF750C (direct)" Office
     '';
 
-    # The upstream unit sets RemainAfterExit=yes, so it stays "active" after the first
-    # run and the timer below can never start it again. Let it go inactive instead.
     services.ensure-printers = {
+      description = "Add network printer queues to CUPS";
       wants = ["network-online.target"];
-      after = ["network-online.target"];
-      serviceConfig.RemainAfterExit = lib.mkForce false;
+      after = ["network-online.target" "cups.service"];
+      requires = ["cups.service"];
+      # Not RemainAfterExit, so the timer below can start it again.
+      serviceConfig.Type = "oneshot";
     };
 
     # Retry every 5 minutes so queues get configured when printers come back online.
@@ -307,6 +308,7 @@ in {
     drivers = [
       pkgs.cups-filters
       pkgs.cups-browsed
+      pkgs.hplip # PPD for the USB HP Color LaserJet 4700
     ];
   };
 
@@ -320,29 +322,23 @@ in {
     extraOptions = "--term xterm-256color";
   };
 
-  # cups-browsed's auto-discovered "implicitclass" queues for these printers
-  # fail to resolve a destination ("No suitable destination host found by
-  # cups-browsed") even though the printers are reachable directly, so jobs
-  # never print. Configure direct driverless IPP queues instead, bypassing
-  # cups-browsed. See https://wiki.nixos.org/wiki/Printing
-  hardware.printers = {
-    ensurePrinters = [
-      {
-        name = "Brother_DCP_Direct";
-        description = "Brother DCP-L2550DW (direct)";
-        location = "Office";
-        deviceUri = "ipp://192.168.1.24:631/ipp/print";
-        model = "everywhere";
-      }
-      {
-        name = "Canon_MF750C_Direct";
-        description = "Canon MF750C (direct)";
-        location = "Office";
-        deviceUri = "ipp://192.168.1.59:631/ipp/print";
-        model = "everywhere";
-      }
-    ];
-  };
+  # cups-browsed's auto-discovered "implicitclass" queues for the office
+  # printers fail to resolve a destination ("No suitable destination host
+  # found by cups-browsed") even though the printers are reachable directly,
+  # so jobs never print. They get direct driverless IPP queues from
+  # systemd.services.ensure-printers instead. See https://wiki.nixos.org/wiki/Printing
+  #
+  # Only printers whose lpadmin needn't reach the device (an explicit PPD, not
+  # model=everywhere) belong here; see the ensure-printers comment for why.
+  hardware.printers.ensurePrinters = [
+    {
+      # Plugged into thinkpad over USB. PostScript PPD from hplip.
+      name = "HP_Color_LaserJet_4700";
+      description = "HP Color LaserJet 4700 (USB)";
+      deviceUri = "usb://HP/Color%20LaserJet%204700?serial=4A00500034004C0042003200300031003500320000000000";
+      model = "HP/hp-color_laserjet_4700-ps.ppd.gz";
+    }
+  ];
 
   # Enable sound with pipewire (not Pulse Audio).
   # https://wiki.nixos.org/wiki/PipeWire
