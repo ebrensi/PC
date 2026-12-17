@@ -20,42 +20,44 @@ in {
   users.users.${user} = {
     isNormalUser = true;
     extraGroups = ["docker" "networkmanager" "wheel" "audio" "video" "lp"];
-    packages = with pkgs; let
-      dev-scripts = import ./dev-scripts.nix {inherit pkgs;};
-    in
-      # Filter out packages unavailable on this host's platform (e.g. slack
-      # ships no aarch64-linux build), since this list is shared across machines.
-      lib.filter (lib.meta.availableOn pkgs.stdenv.hostPlatform) [
-        # https://search.nixos.org/packages?channel=unstable&
-        micro
-        git-absorb
-        git-open
+    packages =
+      with pkgs;
+      let
+        dev-scripts = import ./dev-scripts.nix {inherit pkgs;};
+      in
+        # Filter out packages unavailable on this host's platform (e.g. slack
+        # ships no aarch64-linux build), since this list is shared across machines.
+        lib.filter (lib.meta.availableOn pkgs.stdenv.hostPlatform) [
+          # https://search.nixos.org/packages?channel=unstable&
+          micro
+          git-absorb
+          git-open
 
-        heroku
+          heroku
 
-        visidata
-        glow
-        nix-btm
-        nix-top
-        multitail
-        wireguard-tools
-        wg-friendly-peer-names
-        tcpdump
-        hwinfo
-        powertop
-        gitui
-        gh
-        dev-scripts.tmx
-        dev-scripts.yay
-        cheese
-        claude-monitor
+          visidata
+          glow
+          nix-btm
+          nix-top
+          multitail
+          wireguard-tools
+          wg-friendly-peer-names
+          tcpdump
+          hwinfo
+          powertop
+          gitui
+          gh
+          dev-scripts.tmx
+          dev-scripts.yay
+          cheese
+          claude-monitor
 
-        # Networking
-        socat
+          # Networking
+          socat
 
-        nodejs # provides npx for MCP servers, and runs the wakatime claude-code plugin
-        wakatime-cli # found on PATH by the wakatime plugin/extension, so neither self-downloads a binary
-      ];
+          nodejs # provides npx for MCP servers, and runs the wakatime claude-code plugin
+          wakatime-cli # found on PATH by the wakatime plugin/extension, so neither self-downloads a binary
+        ];
     initialPassword = "password";
     openssh.authorizedKeys.keys = with public-keys; [
       personal-ssh-key
@@ -65,9 +67,6 @@ in {
   };
   nix.settings.trusted-users = [user];
 
-  # https://github.com/DieracDelta/nix-btm?tab=readme-ov-file#how-to-get-eagle-eye-viewjobs-view-to-work
-  nix.extraOptions = "json-log-path = /tmp/nixbtm/nixbtm.sock";
-
   # Some files/folders that should exist
   systemd.tmpfiles.rules = let
     HOME = "/home/${user}";
@@ -76,7 +75,6 @@ in {
     "d  ${HOME}/dev                 775 ${user} users -"
     "L+ ${HOME}/.tigrc              600 ${user} users - /etc/tig/config"
     "L+ ${HOME}/.ssh/id_ed25519.pub 644    -           -   - ${publicKeyFile}"
-    "d /tmp/nixbtm 0777 root root -"
 
     # Root SSH key for nix remote builders (copies user's key)
     "d  /root/.ssh                  700 root root -"
