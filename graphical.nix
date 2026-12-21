@@ -6,6 +6,29 @@
 }: let
   user = "efrem";
 
+  # Failure tracking for rcloneMount. ExecStopPost runs after every stop; on
+  #  failure it bumps a per-unit counter and, once a streak reaches the
+  #  threshold, posts one persistent desktop notification (e.g. an expired
+  #  OAuth token, which otherwise fails silently forever). A successful start
+  #  clears the counter, so each new failure streak notifies once.
+  rcloneMountFailed = remote: label:
+    pkgs.writeShellScript "rclone-mount-failed" ''
+      [ "$SERVICE_RESULT" = success ] && exit 0
+      state="$XDG_RUNTIME_DIR/rclone-mount-failures-${remote}"
+      n=$(( $(${pkgs.coreutils}/bin/cat "$state" 2>/dev/null || echo 0) + 1 ))
+      echo "$n" > "$state"
+      [ "$n" -eq 5 ] || exit 0
+      err=$(${pkgs.systemd}/bin/journalctl --user -u "${remote}-mount.service" \
+        -n 50 -o cat 2>/dev/null | ${pkgs.gnugrep}/bin/grep -E 'ERROR|CRITICAL' | ${pkgs.coreutils}/bin/tail -1 | ${pkgs.coreutils}/bin/cut -c1-300)
+      ${pkgs.libnotify}/bin/notify-send --app-name=rclone --urgency=critical \
+        "${label} mount is failing" \
+        "''${err:-rclone mount keeps exiting.}
+
+      If the token expired: rclone config reconnect ${remote}:
+      Then: systemctl --user restart ${remote}-mount"
+      exit 0
+    '';
+
   # User service that mounts rclone remote `remote:` at ~/`dir`.
   rcloneMount = remote: dir: label: {
     description = "Mount ${label} via rclone";
@@ -20,9 +43,16 @@
           --vfs-cache-mode full --vfs-cache-max-size 10G \
           --dir-cache-time 1h --poll-interval 1m
       '';
+      ExecStartPost = "${pkgs.coreutils}/bin/rm -f %t/rclone-mount-failures-${remote}";
       ExecStop = "/run/wrappers/bin/fusermount3 -u %h/Mounts/${dir}";
+      ExecStopPost = rcloneMountFailed remote label;
+      # Exponential backoff 10s -> 15min, so a permanent failure (expired
+      #  token) doesn't restart ~8000 times/day, but a network blip still
+      #  recovers on its own.
       Restart = "on-failure";
       RestartSec = "10s";
+      RestartSteps = 10;
+      RestartMaxDelaySec = "15min";
       Environment = "PATH=/run/wrappers/bin"; # rclone needs the setuid fusermount3
     };
   };
