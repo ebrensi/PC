@@ -9,6 +9,17 @@
   user = "efrem";
   public-keys = import ./secrets/public-keys.nix;
   avahi-service-type = "_${user}._tcp";
+
+  # Shells in tmux panes use this fixed path as SSH_AUTH_SOCK. Each forwarded
+  # agent gets a new socket path, so a pane that outlives its SSH connection
+  # would otherwise keep a dead one, and git/ssh can hang on it.
+  tmux-agent-sock = "/home/${user}/.ssh/tmux-agent.sock";
+  # Run by tmux with SSH_AUTH_SOCK from the client that just connected.
+  update-tmux-agent-sock = pkgs.writeShellScript "update-tmux-agent-sock" ''
+    if [ -S "$SSH_AUTH_SOCK" ] && [ "$SSH_AUTH_SOCK" != "${tmux-agent-sock}" ]; then
+      ${pkgs.coreutils}/bin/ln -sfn "$SSH_AUTH_SOCK" "${tmux-agent-sock}"
+    fi
+  '';
 in {
   imports = [./dev-folders.nix ./micro.nix];
 
@@ -119,6 +130,11 @@ in {
       extraConfig = ''
         set -g mouse on
         set -g focus-events on
+
+        # Keep the agent socket in open panes working after a reconnect.
+        # client-attached does not fire for a newly created session.
+        set-hook -g session-created 'run-shell ${update-tmux-agent-sock}'
+        set-hook -g client-attached 'run-shell ${update-tmux-agent-sock}'
 
         # Enable truecolor support for foot and xterm-256color terminals
         set -ag terminal-overrides ",foot:Tc,foot-direct:Tc,xterm-256color:Tc"
@@ -346,6 +362,13 @@ in {
       # Add SSH keys to the systemd ssh-agent
       ssh-add -q ~/.ssh/id_ed25519 2>/dev/null
       ssh-add -q ~/.ssh/AngelProtection 2>/dev/null
+
+      # In tmux, switch to the fixed path that is repointed on every attach.
+      # After ssh-add, which should use the socket this shell was started with.
+      if [ -n "$TMUX" ]; then
+        [ -L ${tmux-agent-sock} ] || ${update-tmux-agent-sock}
+        [ -L ${tmux-agent-sock} ] && export SSH_AUTH_SOCK=${tmux-agent-sock}
+      fi
 
       myMachines () {
         ${pkgs.avahi}/bin/avahi-browse -tpr ${avahi-service-type} | grep -i "^=;.*;IP*" | awk -F';' '{print $4, $8}' | sort -u
