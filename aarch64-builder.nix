@@ -16,6 +16,11 @@
   nixpkgs.buildPlatform = "aarch64-linux";
   hardware.graphics.enable = false;
 
+  # Nobody reads /share/doc on a headless builder, and installing it makes
+  #  python3 build its whole Sphinx manual (broken as of Python 3.14.11,
+  #  https://github.com/NixOS/nixpkgs/issues/607229). Man pages are unaffected.
+  documentation.doc.enable = false;
+
   users.users.builder = {
     isSystemUser = true; # No password, UID < 1000
     group = "builder";
