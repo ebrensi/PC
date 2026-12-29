@@ -67,14 +67,7 @@ in {
   '';
 
   environment.systemPackages = with pkgs; [
-    (google-chrome.override {
-      commandLineArgs = lib.concatStringsSep " " [
-        "--enable-features=VaapiVideoDecoder,VaapiVideoEncoder,VaapiVideoDecodeLinuxGL"
-        "--disable-features=UseChromeOSDirectVideoDecoder"
-        "--enable-gpu-rasterization"
-        "--enable-zero-copy"
-      ];
-    })
+    google-chrome
     satty
     alacritty
     rclone # cloud storage mounts, see rcloneMount
@@ -160,9 +153,6 @@ in {
       package = pkgs.vscodium.override {
         commandLineArgs = lib.concatStringsSep " " [
           "--password-store=basic"
-          "--enable-features=VaapiVideoDecoder,VaapiVideoEncoder,VaapiVideoDecodeLinuxGL"
-          "--enable-gpu-rasterization"
-          "--enable-zero-copy"
           "--ozone-platform=wayland"
         ];
       };
