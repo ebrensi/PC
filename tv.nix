@@ -406,6 +406,8 @@
     bindsym --whole-window button3 exec ${lib.getExe tv-status} toggle
     bindsym --whole-window button4 exec ${wtype} -k Up
     bindsym --whole-window button5 exec ${wtype} -k Down
+    # Menu button on the Fortune Tech remote (its other keys: extraHwdb below)
+    bindsym --locked XF86MenuKB exec ${lib.getExe tv-status} toggle
     exec ${lib.getExe pkgs.mako} --config ${makoConfig}
     exec ${lib.getExe tv-status} watch
     exec ${browser}
@@ -593,6 +595,21 @@ in {
       ];
     };
   };
+
+  # Fortune Tech VR remote (Bluetooth), side switch on KEY. Its joystick sends
+  #  media keys, which YouTube TV can't navigate by and which the volume knob
+  #  uses for seeking, so remap them for this device only. Play/Pause becomes
+  #  OK, which also pauses a playing video. Volume, Menu and Enter are fine
+  #  as sent. To re-pair: hold power for 8+ seconds until the LED flashes.
+  services.udev.extraHwdb = ''
+    evdev:name:Fortune Tech Wireless Keyboard:*
+     KEYBOARD_KEY_c00b3=up
+     KEYBOARD_KEY_c00b4=down
+     KEYBOARD_KEY_c00b6=left
+     KEYBOARD_KEY_c00b5=right
+     KEYBOARD_KEY_c00cd=enter
+     KEYBOARD_KEY_c0224=esc
+  '';
 
   # Never sleep; the TV is the power switch.
   systemd.targets.sleep.enable = false;
