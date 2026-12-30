@@ -150,12 +150,18 @@ in {
     vscode = {
       enable = true;
       # No gnome-keyring on COSMIC; use plaintext storage to suppress the popup
-      package = pkgs.vscodium.override {
+      package = (pkgs.vscodium.override {
         commandLineArgs = lib.concatStringsSep " " [
           "--password-store=basic"
           "--ozone-platform=wayland"
         ];
-      };
+      }).overrideAttrs (old: {
+        # With NIXOS_OZONE_WL set, the nixpkgs wrapper adds Wayland/IME flags that
+        # the codium CLI warns about. We select Wayland above and use no IME.
+        preFixup = old.preFixup + ''
+          gappsWrapperArgs+=(--unset NIXOS_OZONE_WL)
+        '';
+      });
       extensions = with pkgs.vscode-extensions; let
         custom = pkgs.callPackage ./vscode-custom-extensions.nix {};
       in [
